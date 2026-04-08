@@ -199,11 +199,11 @@ const driverColorMap = {};
 
 function getDriverColor(driver) {
     const team = driver.team;
+    console.log(`Year: ${selectedYear}`);
 
     if (!teamDriverMap[team]) teamDriverMap[team] = [];
     if (!teamDriverMap[team].includes(driver.driverId)) teamDriverMap[team].push(driver.driverId);
     if (driverColorMap[driver.driverId]) return driverColorMap[driver.driverId];
-
     const baseHex = getTeamColor(team, selectedYear);
 
     if (!baseHex) {
@@ -235,8 +235,8 @@ function updateDriverList(standings) {
     const driverList = d3.select("#driver-list");
     driverList.html(""); // Clear previous list
     driverList.attr("class", "list-group");
-
     standings.forEach(driver => {
+        // console.log("Driver Code:", driver.Driver.code,"Family Name:",driver.Driver.familyName);
         const driverId = {
             driverId: driver.Driver.driverId,
             givenName: driver.Driver.givenName,
@@ -248,7 +248,7 @@ function updateDriverList(standings) {
             .attr("data-driver", driverId.driverId)
             .style("--team-color", getDriverColor(driverId))
             .style("--team-secondary-color", getTeamSecondaryColor(driverId.team, selectedYear) || "#333")
-            .text(`${driver.Driver.code}`)
+            .text(`${driver.Driver.code ? driver.Driver.code : driver.Driver.familyName}`)
             .on("click", function () {
                 // console.log("Driver selected:", driverId);
                 handleDriverSelection(driverId);
@@ -395,21 +395,30 @@ svg.append("g")
     .attr("class", "y-axis")
     .call(d3.axisLeft(yScale));
 
+export let comparisonMode = 'avg'; // 'avg' | 'first'
+
 // Add labels
+svg.select(".y-axis-label")
+    .text(comparisonMode === 'first'
+        ? `Δ Points vs ${selectedDrivers[0]?.familyName || 'First Driver'}`
+        : 'Δ Points vs Avg Drivers/Teams'
+    );
+
 svg.append("text")
     .attr("x", width / 2)
     .attr("y", height + 40)
     .attr("text-anchor", "middle")
     .attr("fill", "white")
-    .text("Race Number");
+    .text("Race");
 
 svg.append("text")
+    .attr("class", "y-axis-label")
     .attr("transform", "rotate(-90)")
     .attr("x", -height / 2)
     .attr("y", -30)
     .attr("text-anchor", "middle")
     .attr("fill", "white")
-    .text("Δ Points vs Avg Drivers/Teams");
+    .text("");
 
 /* // Add X axis
 svg.append("g")
@@ -461,6 +470,7 @@ function updateChart() {
     svg.selectAll(".legend").remove();
     svg.selectAll(".grid").remove();
     svg.selectAll(".dot-group").remove();
+    
 
     /*    if (selectedDrivers.length !== 2) {
            console.warn("Please select exactly two drivers to compare.");
@@ -551,6 +561,15 @@ export const updateChartWithData = async (averagePoints, ...driversDiffs) => {
     svg.selectAll(".legend").remove();
     svg.selectAll(".grid").remove();
     svg.selectAll(".dot-group").remove();
+    
+
+    svg.select(".y-axis-label")
+        .text(comparisonMode === 'first'
+            ? `Δ Points vs ${selectedDrivers[0]?.familyName || 'First Driver'}`
+            : selectedView === 'drivers'
+                ? 'Δ Points vs Avg of Drivers'
+                : 'Δ Points vs Avg of Teams'
+        );
 
     // Define line generator
     const lineGenerator = d3.line()
@@ -902,6 +921,22 @@ function setActive(view) {
     document.getElementById("show-teams").classList.toggle("active", view === "teams");
 }
 
+document.getElementById('mode-avg').addEventListener('click', () => {
+    comparisonMode = 'avg';
+    document.getElementById('mode-avg').classList.add('active');
+    document.getElementById('mode-first').classList.remove('active');
+    if (selectedDrivers.length >= 2) updateChart();
+    else if (selectedTeams.length >= 2) updateTeamChart();
+});
+
+document.getElementById('mode-first').addEventListener('click', () => {
+    comparisonMode = 'first';
+    document.getElementById('mode-first').classList.add('active');
+    document.getElementById('mode-avg').classList.remove('active');
+    if (selectedDrivers.length >= 2) updateChart();
+    else if (selectedTeams.length >= 2) updateTeamChart();
+});
+
 // Tab state
 let currentTab = 'race'; // 'race' | 'quali'
 
@@ -995,12 +1030,12 @@ function updatePageMeta() {
     document.title = names
         ? `${names} — F1 ${selectedYear} Points Chart`
         : `F1 ${selectedYear} Points Comparison`;
-    
+
     // Also update meta description
     const desc = names
         ? `Compare ${names} F1 points race by race in the ${selectedYear} season`
         : `Interactive F1 points comparison chart for the ${selectedYear} season`;
-    
+
     document.querySelector('meta[name="description"]')
         ?.setAttribute('content', desc);
 }

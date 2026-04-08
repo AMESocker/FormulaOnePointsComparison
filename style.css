@@ -113,7 +113,9 @@ header h1 {
 
 /* ── Driver / Team Toggle Buttons ──────────────────────────── */
 #show-drivers,
-#show-teams {
+#show-teams, 
+#mode-avg,
+#mode-first {
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 0.78rem;
@@ -129,18 +131,25 @@ header h1 {
 }
 
 #show-drivers:hover,
-#show-teams:hover {
+#show-teams:hover,
+#mode-avg:hover,
+#mode-first:hover {
   color: var(--text);
   border-color: var(--text-muted);
 }
 
 #show-drivers.active,
-#show-teams.active {
+#show-teams.active, 
+#mode-avg.active,
+#mode-first.active {
   background: var(--red);
   border-color: var(--red);
   color: #fff;
 }
 
+#vs-btn-container {
+  margin-top: 0.5rem;
+}
 .tab-nav {
   display: flex;
   gap: 0;

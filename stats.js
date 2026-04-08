@@ -1,5 +1,5 @@
 import { getResults } from './api.js';
-import { selectedYear } from './script.js';
+import { selectedYear, comparisonMode } from './script.js';
 import { updateChartWithData } from './script.js';
 
 export const calculateDifferences = async (drivers) => {
@@ -30,30 +30,74 @@ export const calculateDifferences = async (drivers) => {
             return filled;
         });
 
-        // Calculate average points
-        const averagePoints = normalizedPoints[0].map((_, index) => {
-            const sum = normalizedPoints.reduce((acc, points) => acc + points[index], 0);
-            return sum / normalizedPoints.length;
-        });
 
-        console.log("Average Points:", averagePoints);
+        // let baseline;
 
-        // Calculate differences from average
-        const differences = normalizedPoints.map((driverPoints) => {
-            return driverPoints.map((points, index) => points - averagePoints[index]);
-        });
+        // let differences;
 
-        // Update chart (drivers now have .results attached)
-        updateChartWithData(averagePoints, ...differences);
+        if (comparisonMode === 'avg') {
+            // Average baseline
+            const averagePoints = normalizedPoints[0].map((_, index) => {
+                const sum = normalizedPoints.reduce((acc, points) => acc + points[index], 0);
+                return sum / normalizedPoints.length;
+            });
+
+            const differences = normalizedPoints.map((driverPoints) => {
+                return driverPoints.map((points, index) => points - averagePoints[index]);
+            });
+            // Update chart (drivers now have .results attached)
+            updateChartWithData(averagePoints, ...differences);
+
+            const driverDiffs = drivers.map((driver, index) => ({
+                driver,
+                averagePoints,
+                diff: differences[index]
+            }));
+
+            return driverDiffs;
+
+        } else if (comparisonMode === 'first') {
+            // First driver as baseline
+            const baseline = normalizedPoints[0];
+
+            const differences = normalizedPoints.map(driverPoints =>
+                driverPoints.map((points, index) => points - baseline[index])
+            );
+
+            updateChartWithData(baseline, ...differences);
+
+                       const driverDiffs = drivers.map((driver, index) => ({
+                driver,
+                baseline,
+                diff: differences[index]
+            }));
+            return driverDiffs;
+        }
+
+        // // Calculate average points
+        // const averagePoints = normalizedPoints[0].map((_, index) => {
+        //     const sum = normalizedPoints.reduce((acc, points) => acc + points[index], 0);
+        //     return sum / normalizedPoints.length;
+        // });
+
+        // console.log("Average Points:", averagePoints);
+
+        // // Calculate differences from average
+        // const differences = normalizedPoints.map((driverPoints) => {
+        //     return driverPoints.map((points, index) => points - averagePoints[index]);
+        // });
+
+        // // Update chart (drivers now have .results attached)
+        // updateChartWithData(averagePoints, ...differences);
 
         // Return driver diffs
-        const driverDiffs = drivers.map((driver, index) => ({
-            driver,
-            averagePoints,
-            diff: differences[index]
-        }));
+        // const driverDiffs = drivers.map((driver, index) => ({
+        //     driver,
+        //     averagePoints,
+        //     diff: differences[index]
+        // }));
 
-        return driverDiffs;
+        // return driverDiffs;
     } catch (error) {
         console.error("Error calculating differences:", error);
     }
